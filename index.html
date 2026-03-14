@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super7 - @germanvale</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #reader { border: none !important; border-radius: 20px; overflow: hidden; }
+        #reader__scan_region { background: white; }
+        .dept-card { transition: all 0.2s; cursor: pointer; }
+        .dept-card:active { transform: scale(0.95); background-color: #f0f7ff; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-20">
+
+    <nav class="bg-[#0f172a] text-white p-6 shadow-2xl">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-black tracking-tighter text-blue-400">SUPER 7</h1>
+                <p class="text-[10px] uppercase tracking-widest opacity-60">Control de Activos e Inventarios</p>
+            </div>
+            <div class="text-right">
+                <span class="text-xs font-mono bg-blue-500/20 px-2 py-1 rounded text-blue-300">v2.0 Beta</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-md mx-auto p-4 space-y-6">
+        
+        <div class="bg-white p-2 rounded-[25px] shadow-xl border border-slate-200">
+            <div id="reader" class="w-full"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <div onclick="filtrar('Ferretería')" class="dept-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center">
+                <span class="text-2xl block mb-1">🛠️</span>
+                <span class="font-bold text-sm">Ferretería</span>
+            </div>
+            <div onclick="filtrar('Carnes')" class="dept-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center">
+                <span class="text-2xl block mb-1">🥩</span>
+                <span class="font-bold text-sm">Carnes</span>
+            </div>
+            <div onclick="filtrar('Farmacia')" class="dept-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center">
+                <span class="text-2xl block mb-1">💊</span>
+                <span class="font-bold text-sm">Farmacia</span>
+            </div>
+            <div onclick="filtrar('Abarrotes')" class="dept-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center">
+                <span class="text-2xl block mb-1">🛒</span>
+                <span class="font-bold text-sm">Abarrotes</span>
+            </div>
+        </div>
+
+        <div id="display-area" class="space-y-3">
+            <div class="text-center py-10 text-slate-400 italic text-sm">
+                Escanea un producto o selecciona un departamento
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-slate-200 p-4">
+        <div class="flex justify-between items-center max-w-md mx-auto">
+            <span class="text-[10px] text-slate-400 font-bold uppercase">Mantenimiento de Precios</span>
+            <span class="text-blue-600 font-black">@germanvale</span>
+        </div>
+    </footer>
+
+    <script>
+        // Datos Reales - México 2026
+        const DB = [
+            { id: "7501055300030", n: "Coca Cola 600ml", p: 19.50, d: "Abarrotes" },
+            { id: "7501032331224", n: "Martillo Truper 16oz", p: 158.00, d: "Ferretería" },
+            { id: "7501234567890", n: "Bistec Diezmillo (kg)", p: 215.00, d: "Carnes" },
+            { id: "7501111222333", n: "Paracetamol 500mg", p: 38.00, d: "Farmacia" },
+            { id: "7501011102711", n: "Cinta Canela 40m", p: 45.00, d: "Ferretería" },
+            { id: "7501664231021", n: "Amoxicilina 500mg", p: 142.00, d: "Farmacia" }
+        ];
+
+        const area = document.getElementById('display-area');
+
+        // Función para mostrar tarjetas
+        function render(items, highlight = false) {
+            area.innerHTML = items.map(i => `
+                <div class="${highlight ? 'ring-4 ring-green-500 animate-pulse' : ''} bg-white p-5 rounded-2xl shadow-lg border-l-8 border-blue-600 flex justify-between items-center">
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">${i.d}</p>
+                        <h3 class="font-black text-slate-800 text-lg">${i.n}</h3>
+                        <p class="text-xs text-slate-400">ID: ${i.id}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-3xl font-black text-blue-700">$${i.p.toFixed(2)}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">IVA INCLUIDO</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filtrar(depto) {
+            const result = DB.filter(x => x.d === depto);
+            render(result);
+        }
+
+        // Configuración de Cámara TRASERA
+        const scanner = new Html5Qrcode("reader");
+        scanner.start(
+            { facingMode: "environment" }, 
+            { fps: 20, qrbox: 250 },
+            (text) => {
+                const found = DB.filter(x => x.id === text);
+                if(found.length > 0) render(found, true);
+                else alert("Producto no registrado: " + text);
+            }
+        ).catch(err => {
+            area.innerHTML = `<p class="text-red-500 text-center p-4 bg-red-50 rounded-xl">Error: Por favor permite el acceso a la cámara y asegúrate de usar HTTPS.</p>`;
+        });
+    </script>
+</body>
+</html>
